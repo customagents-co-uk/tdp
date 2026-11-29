@@ -1,0 +1,52 @@
+{
+  "color": {
+    "vault950": "#071A17",
+    "vault900": "#0B2420",
+    "vault800": "#123530",
+    "vault700": "#1C4A43",
+    "vault600": "#2B6459",
+    "vault500": "#3F8073",
+    "vault200": "#B9D0CA",
+    "vault100": "#DCE8E4",
+    "vault50": "#EEF4F2",
+    "paper50": "#FBF9F4",
+    "paper100": "#F4F0E6",
+    "paper200": "#E9E3D3",
+    "paper300": "#D5CDB7",
+    "ink700": "#2A3A36",
+    "ink600": "#43524E",
+    "ink500": "#566360",
+    "ink300": "#98A39F",
+    "seal700": "#A32D18",
+    "seal600": "#C23A22",
+    "seal500": "#D9482E",
+    "seal200": "#F2B8AB",
+    "seal100": "#F9E1DB",
+    "verified": "#17784F",
+    "caution": "#8F6210",
+    "danger": "#B42318",
+    "info": "#285A9C",
+    "white": "#FFFFFF"
+  },
+  "font": {
+    "display": "Newsreader",
+    "sans": "Inter",
+    "mono": "IBM Plex Mono"
+  },
+  "radius": {
+    "sm": 2,
+    "md": 4,
+    "lg": 8
+  },
+  "space": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64,
+    96
+  ]
+}

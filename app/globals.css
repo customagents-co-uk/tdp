@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --td-vault-950: #051411;
+  --td-vault-900: #081E1A;
+  --td-vault-800: #123530;
+  --td-vault-700: #183C36;
+  --td-vault-600: #27534B;
+  --td-vault-500: #3F8073;
+  --td-vault-200: #B9D0CA;
+  --td-vault-100: #DCE8E4;
+  --td-vault-50: #EEF4F2;
+  --td-paper-50: #FAF9F5;
+  --td-paper-100: #F3EFE6;
+  --td-paper-200: #E2DDD2;
+  --td-paper-300: #D8D1C4;
+  --td-ink-700: #2A3A36;
+  --td-ink-600: #43524E;
+  --td-ink-500: #52605C;
+  --td-ink-300: #98A39F;
+  --td-seal-700: #A32D18;
+  --td-seal-600: #CC3B23;
+  --td-seal-500: #D9482E;
+  --td-seal-200: #F2B8AB;
+  --td-seal-100: #F9E1DB;
+  --td-verified: #17784F;
+  --td-caution: #8F6210;
+  --td-danger: #B42318;
+  --td-info: #285A9C;
+  --td-bg: var(--td-paper-50);
+  --td-surface: #FFFFFF;
+  --td-text: var(--td-vault-900);
+  --td-text-muted: var(--td-ink-500);
+  --td-border: var(--td-paper-300);
+  --td-accent: var(--td-seal-600);
+  --td-accent-hover: var(--td-seal-700);
+}
+
+@theme inline {
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #FAF9F5;
+  color: #081E1A;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #FAF9F5;
+  color: #081E1A;
+  -webkit-font-smoothing: antialiased;
+}
+
+section[id],
+div[id='precedents'],
+div[id='valuation'],
+div[id='mandate'] {
+  scroll-margin-top: 84px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+

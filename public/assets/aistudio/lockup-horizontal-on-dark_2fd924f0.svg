@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 56" width="380" height="56" role="img" aria-label="thedomain.pro">
+  <g id="emblem">
+    <path d="M 19 8 H 6 V 48 H 19" fill="none" stroke="#FBF9F4" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter" />
+    <circle cx="26" cy="28" r="5.5" fill="#D9482E" />
+    <path d="M 33 8 H 46 V 48 H 33" fill="none" stroke="#FBF9F4" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter" />
+  </g>
+  <text x="62" y="38.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="33" font-weight="600" letter-spacing="-0.03em" fill="#FBF9F4">
+    the<tspan fill="#D9482E">domain.<tspan font-family="'Playfair Display', 'Newsreader', Georgia, 'Times New Roman', serif" font-style="italic" font-weight="500" letter-spacing="-0.01em">pro</tspan></tspan>
+  </text>
+</svg>
