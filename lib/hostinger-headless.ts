@@ -6,6 +6,14 @@ import {
   TldOption,
 } from './domain-catalog';
 import { getOfferPendingDomainIds, InquiryReceipt } from './inquiry-store';
+import { getGoogleSheetsSyncConfigStatus } from './google-sheets-sync';
+import {
+  clampCleanText,
+  getRecentSecurityEvents,
+  isSafeExternalHttpsUrl,
+  recordSecurityEvent,
+} from './security';
+import { getResendConfig } from './resend-email';
 
 interface WordPressDomainPost {
   id: number;
@@ -63,21 +71,31 @@ function normalizeCategory(raw?: string): DomainCategory {
 }
 
 function getCmsBaseUrl(): string {
-  return (
+  const raw = (
     process.env.HOSTINGER_HEADLESS_API_URL ||
     process.env.WORDPRESS_API_URL ||
     ''
   )
     .trim()
     .replace(/\/+$/, '');
+  if (!raw) return '';
+  if (!isSafeExternalHttpsUrl(raw)) {
+    recordSecurityEvent(
+      'ssrf_blocked',
+      'lib/hostinger-headless',
+      'Blocked unsafe CMS base URL'
+    );
+    return '';
+  }
+  return raw;
 }
 
 function mapWordPressPostToDomain(
   post: WordPressDomainPost,
   index: number
 ): DomainAsset | null {
-  const rawName = stripHtml(post.title?.rendered ?? '').toLowerCase();
-  if (!rawName || !rawName.includes('.')) {
+  const rawName = clampCleanText(stripHtml(post.title?.rendered ?? ''), 253).toLowerCase();
+  if (!rawName || !rawName.includes('.') || !/^[a-z0-9.-]+$/.test(rawName)) {
     return null;
   }
 
@@ -85,9 +103,11 @@ function mapWordPressPostToDomain(
   const sld = rawName.slice(0, rawName.length - tld.length) || rawName;
   const asking = Number(post.acf?.asking_price_usd) || 35000;
   const floor = Number(post.acf?.floor_offer_usd) || Math.round(asking * 0.78);
+  const rawSlug = clampCleanText(post.slug ?? '', 80).toLowerCase();
+  const safeId = /^[a-z0-9-]+$/.test(rawSlug) ? rawSlug : `wp-${Number(post.id) || index + 1}`;
 
   return {
-    id: post.slug || `wp-${post.id}`,
+    id: safeId,
     name: rawName,
     sld,
     tld,
@@ -96,15 +116,18 @@ function mapWordPressPostToDomain(
     status: normalizeStatus(post.acf?.status),
     category: normalizeCategory(post.acf?.category),
     registeredYear: Number(post.acf?.registered_year) || 2016,
-    registrar: post.acf?.registrar || 'Hostinger / Escrow Verified',
+    registrar: clampCleanText(post.acf?.registrar, 80) || 'Hostinger / Escrow Verified',
     transferReady: post.acf?.transfer_ready ?? true,
     summary:
-      post.acf?.summary ||
-      stripHtml(post.excerpt?.rendered ?? '') ||
+      clampCleanText(post.acf?.summary, 600) ||
+      clampCleanText(stripHtml(post.excerpt?.rendered ?? ''), 600) ||
       'Verified brokerage inventory asset cleared for institutional escrow.',
     useCases:
       Array.isArray(post.acf?.use_cases) && post.acf.use_cases.length > 0
         ? post.acf.use_cases
+            .slice(0, 8)
+            .map((item) => clampCleanText(item, 120))
+            .filter(Boolean)
         : ['Enterprise brand flagship'],
     featuredRank: index + 1,
   };
@@ -171,6 +194,14 @@ export async function forwardToHostingerWebhook(
   if (!webhookUrl) {
     return false;
   }
+  if (!isSafeExternalHttpsUrl(webhookUrl)) {
+    recordSecurityEvent(
+      'ssrf_blocked',
+      'lib/hostinger-headless',
+      'Blocked unsafe HOSTINGER_WEBHOOK_URL target'
+    );
+    return false;
+  }
 
   try {
     const controller = new AbortController();
@@ -180,12 +211,22 @@ export async function forwardToHostingerWebhook(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(receipt),
       signal: controller.signal,
+      redirect: 'error',
     });
     clearTimeout(timeout);
     return res.ok;
   } catch {
     return false;
   }
+}
+
+export async function getPublicHealthStatus() {
+  const catalog = await getDomainsCatalog();
+  return {
+    status: 'ok',
+    catalogCount: catalog.domains.length,
+    checkedAt: new Date().toISOString(),
+  };
 }
 
 export async function getHeadlessHealth() {
@@ -203,6 +244,7 @@ export async function getHeadlessHealth() {
       const res = await fetch(healthTarget, {
         signal: controller.signal,
         cache: 'no-store',
+        redirect: 'error',
       });
       clearTimeout(timeout);
       cmsReachable = res.ok;
@@ -212,15 +254,25 @@ export async function getHeadlessHealth() {
   }
 
   const catalog = await getDomainsCatalog();
+  const sheetsStatus = getGoogleSheetsSyncConfigStatus();
+  const resendConfig = getResendConfig();
+  const securityEvents = getRecentSecurityEvents();
 
   return {
     status: 'ok',
     architecture: 'Hostinger Headless Next.js Standalone',
     cmsConfigured: cmsBase.length > 0,
     cmsReachable,
-    webhookConfigured: webhookUrl.length > 0,
+    webhookConfigured: webhookUrl.length > 0 && isSafeExternalHttpsUrl(webhookUrl),
+    googleSheetsConfigured: sheetsStatus.configured,
+    googleSheetsMode: sheetsStatus.mode,
+    googleSheetsSpreadsheetId: sheetsStatus.spreadsheetId,
+    resendConfigured: resendConfig.configured,
+    resendFromEmail: resendConfig.fromEmail,
     inventorySource: catalog.source,
     catalogCount: catalog.domains.length,
+    recentSecurityEventCount: securityEvents.length,
+    recentSecurityEvents: securityEvents.slice(0, 15),
     checkedAt: new Date().toISOString(),
   };
 }

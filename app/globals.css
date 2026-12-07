@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --td-vault-950: #051411;
+  --td-vault-950: #051210;
   --td-vault-900: #081E1A;
-  --td-vault-800: #123530;
-  --td-vault-700: #183C36;
+  --td-vault-800: #11302B;
+  --td-vault-700: #1A3F38;
   --td-vault-600: #27534B;
   --td-vault-500: #3F8073;
-  --td-vault-200: #B9D0CA;
+  --td-vault-200: #C2D4CF;
   --td-vault-100: #DCE8E4;
   --td-vault-50: #EEF4F2;
-  --td-paper-50: #FAF9F5;
-  --td-paper-100: #F3EFE6;
-  --td-paper-200: #E2DDD2;
-  --td-paper-300: #D8D1C4;
-  --td-ink-700: #2A3A36;
-  --td-ink-600: #43524E;
-  --td-ink-500: #52605C;
-  --td-ink-300: #98A39F;
+  --td-paper-50: #F5F5F2;
+  --td-paper-100: #EBEBE6;
+  --td-paper-200: #D4D4CD;
+  --td-paper-300: #C6C6BE;
+  --td-ink-700: #22302C;
+  --td-ink-600: #3F4E4A;
+  --td-ink-500: #55635F;
+  --td-ink-300: #93A09C;
   --td-seal-700: #A32D18;
   --td-seal-600: #CC3B23;
   --td-seal-500: #D9482E;
   --td-seal-200: #F2B8AB;
   --td-seal-100: #F9E1DB;
-  --td-verified: #17784F;
+  --td-verified: #146C46;
   --td-caution: #8F6210;
   --td-danger: #B42318;
   --td-info: #285A9C;
@@ -31,28 +31,46 @@
   --td-surface: #FFFFFF;
   --td-text: var(--td-vault-900);
   --td-text-muted: var(--td-ink-500);
-  --td-border: var(--td-paper-300);
+  --td-border: var(--td-paper-200);
   --td-accent: var(--td-seal-600);
   --td-accent-hover: var(--td-seal-700);
 }
 
 @theme inline {
-  --font-display: var(--font-newsreader), Georgia, serif;
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #FAF9F5;
+  background-color: #F5F5F2;
   color: #081E1A;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #FAF9F5;
+  background-color: #F5F5F2;
   color: #081E1A;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+.font-display {
+  letter-spacing: -0.02em;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 section[id],
@@ -67,4 +85,5 @@ div[id='mandate'] {
     scroll-behavior: auto;
   }
 }
+
 

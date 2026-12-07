@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, ShieldCheck, X } from 'lucide-react';
 import {
   calculateEscrowBreakdown,
@@ -10,6 +11,7 @@ import {
   validateOfferInput,
 } from '@/lib/domain-catalog';
 import { InquiryReceipt } from '@/lib/inquiry-store';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 
 interface DomainDossierModalProps {
   domain: DomainAsset | null;
@@ -73,14 +75,27 @@ function DomainDossierModalContent({
   const [buyerEmail, setBuyerEmail] = useState('');
   const [company, setCompany] = useState('');
   const [notes, setNotes] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formStarted, setFormStarted] = useState(false);
   const [receipt, setReceipt] = useState<InquiryReceipt | null>(null);
 
   useEffect(() => {
     closeBtnRef.current?.focus();
   }, []);
+
+  const markFormStarted = () => {
+    if (!formStarted) {
+      setFormStarted(true);
+      trackAnalyticsEvent('form_start', {
+        form_id: 'modal_domain_offer',
+        asset_slug: domain.id,
+        domain_tld: domain.tld,
+      });
+    }
+  };
 
   const isClosed = domain.status === 'Closed';
   const parsedAmount = Number(offerAmountText.replace(/[^0-9.]/g, '')) || 0;
@@ -123,6 +138,7 @@ function DomainDossierModalContent({
           buyerEmail,
           company,
           notes,
+          website: honeypot,
         }),
       });
 
@@ -138,6 +154,23 @@ function DomainDossierModalContent({
 
       setReceipt(data.receipt);
       onOfferSubmitted(domain.id, data.receipt);
+      trackAnalyticsEvent('form_submit', {
+        form_id: 'modal_domain_offer',
+        asset_slug: domain.id,
+        domain_tld: domain.tld,
+        fee_split: feeSplit,
+      });
+      trackAnalyticsEvent('domain_enquiry', {
+        asset_slug: domain.id,
+        domain_tld: domain.tld,
+        domain_category: domain.category,
+        offer_tier: parsedAmount >= 100000 ? 'six_figure' : 'five_figure',
+      });
+      trackAnalyticsEvent('generate_lead', {
+        lead_type: 'direct_offer',
+        asset_slug: domain.id,
+        domain_tld: domain.tld,
+      });
     } catch {
       setSubmitError('Network interruption while contacting the acquisition desk.');
     } finally {
@@ -147,7 +180,7 @@ function DomainDossierModalContent({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#051411]/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#051210]/80 p-4"
       onClick={onClose}
     >
       <div
@@ -155,18 +188,18 @@ function DomainDossierModalContent({
         aria-modal="true"
         aria-labelledby="dossier-domain-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] text-[#081E1A] shadow-2xl"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-[#C6C6BE] bg-[#F5F5F2] text-[#081E1A] shadow-xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2DDD2] bg-[#081E1A] px-6 py-5 text-[#FAF9F5]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#D4D4CD] bg-[#081E1A] px-6 py-5 text-[#F5F5F2]">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#B9D0CA]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#C2D4CF]">
               {isClosed
                 ? `Closed Precedent · ${domain.category}`
                 : `Principal Inventory · 0% Buyer Fee`}
             </p>
             <h2
               id="dossier-domain-title"
-              className="mt-1 font-mono text-2xl font-semibold text-[#FAF9F5]"
+              className="mt-1 font-mono text-2xl font-semibold text-white"
             >
               {domain.name}
             </h2>
@@ -177,16 +210,16 @@ function DomainDossierModalContent({
             type="button"
             onClick={onClose}
             aria-label="Close asset dossier"
-            className="rounded-sm border border-[#27534B] p-2 text-[#B9D0CA] transition-colors hover:border-[#F2B8AB] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B8AB]"
+            className="inline-flex h-11 w-11 items-center justify-center border border-[#27534B] text-[#C2D4CF] transition-colors hover:border-[#F2B8AB] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B8AB]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-6 p-6">
-          <div className="grid grid-cols-2 gap-4 border-b border-[#E2DDD2] pb-5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 border-b border-[#D4D4CD] pb-5 sm:grid-cols-4">
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#52605C]">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[#55635F]">
                 {isClosed ? 'Settlement Value' : 'Direct Buy-Now'}
               </div>
               <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#081E1A]">
@@ -194,7 +227,7 @@ function DomainDossierModalContent({
               </div>
             </div>
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#52605C]">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[#55635F]">
                 WHOIS Age
               </div>
               <div className="mt-1 font-mono text-sm font-medium text-[#081E1A]">
@@ -202,7 +235,7 @@ function DomainDossierModalContent({
               </div>
             </div>
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#52605C]">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[#55635F]">
                 Target Stage
               </div>
               <div className="mt-1 font-mono text-sm font-medium text-[#081E1A]">
@@ -210,10 +243,10 @@ function DomainDossierModalContent({
               </div>
             </div>
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#52605C]">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[#55635F]">
                 Transfer SLA
               </div>
-              <div className="mt-1 font-mono text-sm font-medium text-[#17784F]">
+              <div className="mt-1 font-mono text-sm font-medium text-[#146C46]">
                 {domain.transferReady ? '24–48h EPP Push' : `Closed ${domain.closedDate ?? ''}`}
               </div>
             </div>
@@ -221,15 +254,15 @@ function DomainDossierModalContent({
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
             <div className="space-y-4 md:col-span-7">
-              <p className="text-sm leading-relaxed text-[#2A3A36]">{domain.summary}</p>
+              <p className="text-sm leading-relaxed text-[#22302C]">{domain.summary}</p>
               <div>
-                <h3 className="font-mono text-xs uppercase tracking-wider text-[#52605C]">
+                <h3 className="font-mono text-xs uppercase tracking-wider text-[#55635F]">
                   Strategic Positioning &amp; Fit
                 </h3>
-                <ul className="mt-2 space-y-1.5 text-sm text-[#2A3A36]">
+                <ul className="mt-2 space-y-1.5 text-sm text-[#22302C]">
                   {domain.useCases.map((useCase) => (
                     <li key={useCase} className="flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-[#17784F]" />
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-[#146C46]" />
                       <span>{useCase}</span>
                     </li>
                   ))}
@@ -237,53 +270,63 @@ function DomainDossierModalContent({
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-sm border border-[#E2DDD2] bg-[#F3EFE6] p-5 font-mono text-xs md:col-span-5">
-              <div className="text-[11px] uppercase tracking-wider text-[#52605C]">
+            <div className="flex flex-col justify-between border border-[#D4D4CD] bg-[#EBEBE6] p-5 font-mono text-xs md:col-span-5">
+              <div className="text-[11px] uppercase tracking-wider text-[#55635F]">
                 Custody &amp; Title Summary
               </div>
               <dl className="mt-3 space-y-2.5">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#52605C]">Registrar</dt>
+                  <dt className="text-[#55635F]">Registrar</dt>
                   <dd className="font-medium text-[#081E1A]">{domain.registrar}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#52605C]">Escrow Agent</dt>
+                  <dt className="text-[#55635F]">Escrow Agent</dt>
                   <dd className="font-medium text-[#081E1A]">Escrow.com</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#52605C]">Buyer Markup</dt>
-                  <dd className="font-medium text-[#17784F]">0% Direct</dd>
+                  <dt className="text-[#55635F]">Buyer Markup</dt>
+                  <dd className="font-medium text-[#146C46]">0% Direct</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#52605C]">Transfer Mode</dt>
+                  <dt className="text-[#55635F]">Transfer Mode</dt>
                   <dd className="font-medium text-[#081E1A]">
                     {isClosed ? 'Completed' : 'EPP / Account Push'}
                   </dd>
                 </div>
               </dl>
+              <div className="mt-4 border-t border-[#D4D4CD] pt-3">
+                <Link
+                  href={`/domains/${domain.id}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[11px] font-medium text-[#081E1A] underline decoration-[#C6C6BE] underline-offset-4 transition-colors hover:text-[#CC3B23] hover:decoration-[#CC3B23] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#081E1A]/30"
+                >
+                  <span>View full asset dossier</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
             </div>
           </div>
 
           {isClosed ? (
-            <div className="rounded-sm border border-[#D8D1C4] bg-white p-5">
+            <div className="border border-[#C6C6BE] bg-white p-5">
               <p className="font-display text-xl text-[#081E1A]">
                 Completed Acquisition Precedent
               </p>
-              <p className="mt-1.5 text-sm text-[#43524E]">
+              <p className="mt-1.5 text-sm text-[#3F4E4A]">
                 This asset has transferred via dual-control escrow. Our Strategy &amp; Procurement desk can trace and negotiate an equivalent name for your category.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={() => onAcquireSimilar(domain.name)}
-                  className="rounded-sm bg-[#CC3B23] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#A32D18]"
+                  className="bg-[#CC3B23] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#A32D18]"
                 >
                   Commission Stealth Procurement
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-sm border border-[#D8D1C4] px-5 py-2.5 text-sm font-medium text-[#081E1A] hover:bg-[#F3EFE6]"
+                  className="border border-[#C6C6BE] px-5 py-2.5 text-sm font-medium text-[#081E1A] hover:bg-[#EBEBE6]"
                 >
                   Return to Portfolio
                 </button>
@@ -292,18 +335,18 @@ function DomainDossierModalContent({
           ) : receipt ? (
             <div
               data-testid="offer-confirmation"
-              className="rounded-sm border border-[#17784F] bg-white p-6"
+              className="border border-[#146C46] bg-white p-6"
             >
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#17784F]" />
+                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#146C46]" />
                 <div className="flex-1">
-                  <p className="font-mono text-xs uppercase tracking-wider text-[#17784F]">
+                  <p className="font-mono text-xs uppercase tracking-wider text-[#146C46]">
                     Direct Offer Logged · 0% Buyer Markup
                   </p>
                   <h3 className="mt-1 font-display text-2xl text-[#081E1A]">
                     Reference {receipt.referenceId}
                   </h3>
-                  <p className="mt-2 text-sm text-[#43524E]">
+                  <p className="mt-2 text-sm text-[#3F4E4A]">
                     Your offer of{' '}
                     <span className="font-mono font-semibold text-[#081E1A]">
                       {formatUsd(receipt.offerAmountUsd ?? parsedAmount)}
@@ -314,7 +357,7 @@ function DomainDossierModalContent({
                   </p>
 
                   {receipt.escrowBreakdown && (
-                    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#E2DDD2] pt-3 font-mono text-xs tabular-nums text-[#2A3A36]">
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#D4D4CD] pt-3 font-mono text-xs tabular-nums text-[#22302C]">
                       <div>Escrow Fee: {formatUsd(receipt.escrowBreakdown.escrowFeeUsd)}</div>
                       <div>Buyer Wire Total: {formatUsd(receipt.escrowBreakdown.buyerTotalUsd)}</div>
                     </div>
@@ -323,7 +366,7 @@ function DomainDossierModalContent({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="mt-5 rounded-sm bg-[#081E1A] px-5 py-2.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#183C36]"
+                    className="mt-5 bg-[#081E1A] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#1A3F38]"
                   >
                     Return to Portfolio
                   </button>
@@ -333,14 +376,14 @@ function DomainDossierModalContent({
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="space-y-5 rounded-sm border border-[#D8D1C4] bg-white p-5 sm:p-6"
+              className="space-y-5 border border-[#C6C6BE] bg-white p-5 sm:p-6"
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2DDD2] pb-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D4D4CD] pb-3">
                 <h3 className="font-display text-xl text-[#081E1A]">
                   Acquire Direct or Submit Escrow Offer
                 </h3>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-[#52605C]">
+                  <span className="font-mono text-xs text-[#55635F]">
                     Floor: {formatUsd(domain.floorOfferUsd)}
                   </span>
                   <button
@@ -359,7 +402,7 @@ function DomainDossierModalContent({
               {submitError && (
                 <div
                   role="alert"
-                  className="rounded-sm border border-[#B42318] bg-[#F9E1DB] px-4 py-2.5 text-sm text-[#B42318]"
+                  className="border border-[#B42318] bg-[#F9E1DB] px-4 py-2.5 text-sm text-[#B42318]"
                 >
                   {submitError}
                 </div>
@@ -369,7 +412,7 @@ function DomainDossierModalContent({
                 <div>
                   <label
                     htmlFor="offer-amount"
-                    className="block font-mono text-xs uppercase tracking-wider text-[#43524E]"
+                    className="block text-[13px] font-medium text-[#22302C]"
                   >
                     Offer Amount (USD · 0% Buyer Fee)
                   </label>
@@ -380,7 +423,7 @@ function DomainDossierModalContent({
                     step={500}
                     value={offerAmountText}
                     onChange={(e) => setOfferAmountText(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] px-3 font-mono text-sm tabular-nums text-[#081E1A] focus:border-[#081E1A] focus:outline-none"
+                    className="mt-1.5 h-11 w-full border border-[#C6C6BE] bg-[#F5F5F2] px-3 font-mono text-sm tabular-nums text-[#081E1A] transition-colors focus:border-[#081E1A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#081E1A]/15"
                   />
                   {fieldErrors.offerAmountUsd && (
                     <p className="mt-1 text-xs text-[#B42318]">{fieldErrors.offerAmountUsd}</p>
@@ -388,10 +431,10 @@ function DomainDossierModalContent({
                 </div>
 
                 <div>
-                  <span className="block font-mono text-xs uppercase tracking-wider text-[#43524E]">
+                  <span className="block text-[13px] font-medium text-[#22302C]">
                     Escrow Fee Allocation
                   </span>
-                  <div className="mt-1.5 grid h-11 grid-cols-3 gap-1 rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] p-1">
+                  <div className="mt-1.5 grid h-11 grid-cols-3 gap-1 border border-[#C6C6BE] bg-[#F5F5F2] p-1">
                     {(
                       [
                         { value: 'split', label: '50/50 Split' },
@@ -404,10 +447,10 @@ function DomainDossierModalContent({
                         type="button"
                         aria-pressed={feeSplit === opt.value}
                         onClick={() => setFeeSplit(opt.value)}
-                        className={`rounded-sm text-xs font-medium transition-colors ${
+                        className={`text-xs font-medium transition-colors ${
                           feeSplit === opt.value
                             ? 'bg-[#081E1A] text-white'
-                            : 'text-[#43524E] hover:bg-[#E2DDD2]'
+                            : 'text-[#3F4E4A] hover:bg-[#D4D4CD]'
                         }`}
                       >
                         {opt.label}
@@ -417,27 +460,27 @@ function DomainDossierModalContent({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-sm border border-[#E2DDD2] bg-[#F3EFE6] p-4 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 border border-[#D4D4CD] bg-[#EBEBE6] p-4 sm:grid-cols-4">
                 <div>
-                  <div className="font-mono text-[11px] text-[#52605C]">Escrow Fee</div>
+                  <div className="font-mono text-[11px] text-[#55635F]">Escrow Fee</div>
                   <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#081E1A]">
                     {formatUsd(escrow.escrowFeeUsd)}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[11px] text-[#52605C]">Buyer Escrow Share</div>
+                  <div className="font-mono text-[11px] text-[#55635F]">Buyer Escrow Share</div>
                   <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#081E1A]">
                     {formatUsd(escrow.buyerFeeUsd)}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[11px] text-[#52605C]">Buyer Commission</div>
-                  <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#17784F]">
+                  <div className="font-mono text-[11px] text-[#55635F]">Buyer Commission</div>
+                  <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#146C46]">
                     $0 (0%)
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[11px] text-[#52605C]">Buyer Wire Total</div>
+                  <div className="font-mono text-[11px] text-[#55635F]">Buyer Wire Total</div>
                   <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#081E1A]">
                     {formatUsd(escrow.buyerTotalUsd)}
                   </div>
@@ -448,7 +491,7 @@ function DomainDossierModalContent({
                 <div>
                   <label
                     htmlFor="offer-buyer-name"
-                    className="block font-mono text-xs uppercase tracking-wider text-[#43524E]"
+                    className="block text-[13px] font-medium text-[#22302C]"
                   >
                     Principal or Counsel Name
                   </label>
@@ -456,10 +499,12 @@ function DomainDossierModalContent({
                     ref={buyerNameRef}
                     id="offer-buyer-name"
                     type="text"
+                    maxLength={120}
                     value={buyerName}
+                    onFocus={markFormStarted}
                     onChange={(e) => setBuyerName(e.target.value)}
                     placeholder="Jordan Mercer"
-                    className="mt-1.5 h-11 w-full rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] px-3 text-sm text-[#081E1A] focus:border-[#081E1A] focus:outline-none"
+                    className="mt-1.5 h-11 w-full border border-[#C6C6BE] bg-[#F5F5F2] px-3 text-sm text-[#081E1A] transition-colors focus:border-[#081E1A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#081E1A]/15"
                   />
                   {fieldErrors.buyerName && (
                     <p className="mt-1 text-xs text-[#B42318]">{fieldErrors.buyerName}</p>
@@ -469,17 +514,18 @@ function DomainDossierModalContent({
                 <div>
                   <label
                     htmlFor="offer-buyer-email"
-                    className="block font-mono text-xs uppercase tracking-wider text-[#43524E]"
+                    className="block text-[13px] font-medium text-[#22302C]"
                   >
                     Corporate Email
                   </label>
                   <input
                     id="offer-buyer-email"
                     type="email"
+                    maxLength={254}
                     value={buyerEmail}
                     onChange={(e) => setBuyerEmail(e.target.value)}
                     placeholder="jordan@company.com"
-                    className="mt-1.5 h-11 w-full rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] px-3 text-sm text-[#081E1A] focus:border-[#081E1A] focus:outline-none"
+                    className="mt-1.5 h-11 w-full border border-[#C6C6BE] bg-[#F5F5F2] px-3 text-sm text-[#081E1A] transition-colors focus:border-[#081E1A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#081E1A]/15"
                   />
                   {fieldErrors.buyerEmail && (
                     <p className="mt-1 text-xs text-[#B42318]">{fieldErrors.buyerEmail}</p>
@@ -491,45 +537,58 @@ function DomainDossierModalContent({
                 <div>
                   <label
                     htmlFor="offer-company"
-                    className="block font-mono text-xs uppercase tracking-wider text-[#43524E]"
+                    className="block text-[13px] font-medium text-[#22302C]"
                   >
                     Organization (Optional / Confidential)
                   </label>
                   <input
                     id="offer-company"
                     type="text"
+                    maxLength={160}
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
                     placeholder="Confidential Holding Co."
-                    className="mt-1.5 h-11 w-full rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] px-3 text-sm text-[#081E1A] focus:border-[#081E1A] focus:outline-none"
+                    className="mt-1.5 h-11 w-full border border-[#C6C6BE] bg-[#F5F5F2] px-3 text-sm text-[#081E1A] transition-colors focus:border-[#081E1A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#081E1A]/15"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="offer-notes"
-                    className="block font-mono text-xs uppercase tracking-wider text-[#43524E]"
+                    className="block text-[13px] font-medium text-[#22302C]"
                   >
                     Preferred Registrar / Terms (Optional)
                   </label>
                   <input
                     id="offer-notes"
                     type="text"
+                    maxLength={1000}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Cloudflare push or Escrow.com wire"
-                    className="mt-1.5 h-11 w-full rounded-sm border border-[#D8D1C4] bg-[#FAF9F5] px-3 text-sm text-[#081E1A] focus:border-[#081E1A] focus:outline-none"
+                    className="mt-1.5 h-11 w-full border border-[#C6C6BE] bg-[#F5F5F2] px-3 text-sm text-[#081E1A] transition-colors focus:border-[#081E1A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#081E1A]/15"
                   />
                 </div>
               </div>
 
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                className="hidden"
+              />
+
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <p className="text-xs text-[#52605C]">
+                <p className="text-xs text-[#55635F]">
                   {escrow.feeRateLabel} · Escrow funds only after transfer confirmation.
                 </p>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center rounded-sm bg-[#CC3B23] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#A32D18] disabled:opacity-60"
+                  className="inline-flex items-center justify-center bg-[#CC3B23] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#A32D18] disabled:opacity-60"
                 >
                   {submitting ? 'Logging Offer...' : 'Lock Direct Offer in Escrow'}
                 </button>

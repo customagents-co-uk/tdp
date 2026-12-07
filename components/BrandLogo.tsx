@@ -45,7 +45,7 @@ export default function BrandLogo({
       <text
         x="62"
         y="38.5"
-        fontFamily="var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        fontFamily="var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif"
         fontSize="33"
         fontWeight="600"
         letterSpacing="-0.03em"
@@ -55,7 +55,7 @@ export default function BrandLogo({
         <tspan fill={vermilionAccent}>
           domain.
           <tspan
-            fontFamily="var(--font-playfair), var(--font-newsreader), 'Playfair Display', Georgia, 'Times New Roman', serif"
+            fontFamily="var(--font-playfair), 'Playfair Display', Georgia, 'Times New Roman', serif"
             fontStyle="italic"
             fontWeight="500"
             letterSpacing="-0.01em"

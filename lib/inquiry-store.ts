@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { EngagementType, EscrowBreakdown } from './domain-catalog';
 
 export interface InquiryReceipt {
@@ -15,6 +16,9 @@ export interface InquiryReceipt {
   status: 'Received' | 'Under NDA Review';
   createdAt: string;
   forwardedToWebhook: boolean;
+  syncedToSheet?: boolean;
+  emailReceiptSent?: boolean;
+  deskAlertSent?: boolean;
 }
 
 interface GlobalStoreState {
@@ -37,7 +41,7 @@ function getStore(): GlobalStoreState {
 }
 
 export function generateReferenceId(): string {
-  const num = Math.floor(100000 + Math.random() * 900000);
+  const num = crypto.randomInt(100000, 1000000);
   return `TDP-${num}`;
 }
 

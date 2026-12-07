@@ -23,11 +23,15 @@ import Footer from './Footer';
 
 interface BrokerageAppProps {
   initialDomains: DomainAsset[];
+  initialQuery?: string;
 }
 
-export default function BrokerageApp({ initialDomains }: BrokerageAppProps) {
+export default function BrokerageApp({
+  initialDomains,
+  initialQuery = '',
+}: BrokerageAppProps) {
   const [domains, setDomains] = useState<DomainAsset[]>(initialDomains);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialQuery);
   const [tld, setTld] = useState<TldOption>('all');
   const [status, setStatus] = useState<DomainFilterParams['status']>('Available');
   const [sort, setSort] = useState<SortOption>('featured');
@@ -103,9 +107,18 @@ export default function BrokerageApp({ initialDomains }: BrokerageAppProps) {
     }
   };
 
+  const featuredHeroDomains = useMemo(
+    () =>
+      domains
+        .filter((d) => d.status === 'Available')
+        .sort((a, b) => a.featuredRank - b.featuredRank)
+        .slice(0, 3),
+    [domains]
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[#FBF9F4] text-[#0B2420]">
+      <div className="flex min-h-screen flex-col bg-[#F5F5F2] text-[#081E1A]">
         <Header
           onSelectEngagement={() =>
             setMandateSeed((prev) => ({
@@ -126,6 +139,8 @@ export default function BrokerageApp({ initialDomains }: BrokerageAppProps) {
               openCount={portfolioMetrics.availableCount}
               minAskingLabel={formatUsd(portfolioMetrics.minAskingUsd)}
               maxAskingLabel={formatUsd(portfolioMetrics.maxAskingUsd)}
+              featuredDomains={featuredHeroDomains}
+              onInspectDomain={(asset) => setSelectedDomain(asset)}
               onQuickSearch={(q) => setSearch(q)}
             />
           </motion.div>

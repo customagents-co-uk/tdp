@@ -783,28 +783,46 @@ export function estimateDomainValuation(
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_OFFER_USD = 50_000_000;
 
 export function validateOfferInput(input: Partial<OfferInput>): ValidationResult {
   const errors: Record<string, string> = {};
 
-  if (!input.domainName || input.domainName.trim().length < 3) {
-    errors.domainName = 'A valid domain name is required.';
+  const domainName = typeof input.domainName === 'string' ? input.domainName.trim() : '';
+  if (domainName.length < 3 || domainName.length > 253 || /[\x00-\x1F\x7F]/.test(domainName)) {
+    errors.domainName = 'A valid domain name (3–253 characters) is required.';
   }
 
   if (
     typeof input.offerAmountUsd !== 'number' ||
     !Number.isFinite(input.offerAmountUsd) ||
-    input.offerAmountUsd < 1000
+    input.offerAmountUsd < 1000 ||
+    input.offerAmountUsd > MAX_OFFER_USD
   ) {
-    errors.offerAmountUsd = 'Enter a serious offer of at least $1,000 USD.';
+    errors.offerAmountUsd = 'Enter a serious offer between $1,000 and $50,000,000 USD.';
   }
 
-  if (!input.buyerName || input.buyerName.trim().length < 2) {
-    errors.buyerName = 'Enter your full name or representative name.';
+  const buyerName = typeof input.buyerName === 'string' ? input.buyerName.trim() : '';
+  if (buyerName.length < 2 || buyerName.length > 120 || /[\x00-\x1F\x7F]/.test(buyerName)) {
+    errors.buyerName = 'Enter a valid representative name (2–120 characters).';
   }
 
-  if (!input.buyerEmail || !EMAIL_PATTERN.test(input.buyerEmail.trim())) {
+  const buyerEmail = typeof input.buyerEmail === 'string' ? input.buyerEmail.trim() : '';
+  if (
+    buyerEmail.length < 5 ||
+    buyerEmail.length > 254 ||
+    /[\x00-\x1F\x7F]/.test(buyerEmail) ||
+    !EMAIL_PATTERN.test(buyerEmail)
+  ) {
     errors.buyerEmail = 'Enter a valid corporate or personal email address.';
+  }
+
+  if (typeof input.company === 'string' && input.company.trim().length > 160) {
+    errors.company = 'Organization name must be 160 characters or fewer.';
+  }
+
+  if (typeof input.notes === 'string' && input.notes.trim().length > 1000) {
+    errors.notes = 'Preferred registrar and terms notes must be 1,000 characters or fewer.';
   }
 
   return {
@@ -816,20 +834,37 @@ export function validateOfferInput(input: Partial<OfferInput>): ValidationResult
 export function validateMandateInput(input: Partial<MandateInput>): ValidationResult {
   const errors: Record<string, string> = {};
 
-  if (!input.targetDomain || input.targetDomain.trim().length < 3) {
-    errors.targetDomain = 'Specify the domain, project name, or keyword profile.';
+  const targetDomain = typeof input.targetDomain === 'string' ? input.targetDomain.trim() : '';
+  if (targetDomain.length < 3 || targetDomain.length > 253 || /[\x00-\x1F\x7F]/.test(targetDomain)) {
+    errors.targetDomain = 'Specify the domain, project name, or keyword profile (3–253 characters).';
   }
 
-  if (!input.budgetRange || input.budgetRange.trim().length < 2) {
+  const budgetRange = typeof input.budgetRange === 'string' ? input.budgetRange.trim() : '';
+  if (budgetRange.length < 2 || budgetRange.length > 80 || /[\x00-\x1F\x7F]/.test(budgetRange)) {
     errors.budgetRange = 'Select a target acquisition or advisory budget range.';
   }
 
-  if (!input.contactName || input.contactName.trim().length < 2) {
-    errors.contactName = 'Enter your full name.';
+  const contactName = typeof input.contactName === 'string' ? input.contactName.trim() : '';
+  if (contactName.length < 2 || contactName.length > 120 || /[\x00-\x1F\x7F]/.test(contactName)) {
+    errors.contactName = 'Enter your full name (2–120 characters).';
   }
 
-  if (!input.contactEmail || !EMAIL_PATTERN.test(input.contactEmail.trim())) {
+  const contactEmail = typeof input.contactEmail === 'string' ? input.contactEmail.trim() : '';
+  if (
+    contactEmail.length < 5 ||
+    contactEmail.length > 254 ||
+    /[\x00-\x1F\x7F]/.test(contactEmail) ||
+    !EMAIL_PATTERN.test(contactEmail)
+  ) {
     errors.contactEmail = 'Enter a valid email address for NDA correspondence.';
+  }
+
+  if (typeof input.organization === 'string' && input.organization.trim().length > 160) {
+    errors.organization = 'Organization name must be 160 characters or fewer.';
+  }
+
+  if (typeof input.confidentialNotes === 'string' && input.confidentialNotes.trim().length > 1000) {
+    errors.confidentialNotes = 'Notes must be 1,000 characters or fewer.';
   }
 
   return {
